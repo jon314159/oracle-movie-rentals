@@ -12,7 +12,7 @@ The [rental history table](Movie_Rental_Database.sql) uses the copy ID and check
 
 ## How I revised the rental rules
 
-After the team project, I used AI assistance to write a [separate SQL revision](https://jonathancapalbo.me/sql-movie-rental.html#revision) and a follow-up audit. The revision leaves the original script intact and adds two rules.
+After the team project, I added a [separate SQL revision](https://jonathancapalbo.me/sql-movie-rental.html#revision) and a follow-up audit. The revision leaves the original script intact and adds two rules.
 
 | Business rule | How Oracle enforces it |
 | --- | --- |
