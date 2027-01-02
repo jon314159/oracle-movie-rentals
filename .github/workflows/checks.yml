@@ -1,0 +1,64 @@
+name: Movie rental checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  overlaps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python -m unittest -v test_rental_overlap
+
+  oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      database:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_RANDOM_PASSWORD: 'true'
+          APP_USER: rentals
+          APP_USER_PASSWORD: Disposable${{ github.run_id }}
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the original schema and the revision in SQL*Plus
+        env:
+          DB: ${{ job.services.database.id }}
+        shell: bash
+        run: |
+          for script in Movie_Rental_*.sql; do
+            docker cp "$script" "$DB:/tmp/$script"
+          done
+          docker exec -i -w /tmp "$DB" sh -c 'sqlplus -L -s "$APP_USER/$APP_USER_PASSWORD@//localhost/FREEPDB1"' <<'SQL' | tee "$RUNNER_TEMP/validation.log"
+          WHENEVER OSERROR EXIT FAILURE
+          WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+          ALTER SESSION SET NLS_DATE_LANGUAGE = 'ENGLISH';
+          @Movie_Rental_Database.sql
+          @Movie_Rental_Validation.sql
+          @Movie_Rental_Improvements.sql
+          @Movie_Rental_Improvements_Validation.sql
+          @Movie_Rental_Overlap_Audit.sql
+          EXIT SUCCESS
+          SQL
+          grep -F 'CORE_VALIDATION_PASSED | 43 checks' "$RUNNER_TEMP/validation.log"
+          grep -F 'IMPROVEMENT_VALIDATION_PASSED | 20 checks' "$RUNNER_TEMP/validation.log"
+          if grep -E '^(SP2-|ORA-)' "$RUNNER_TEMP/validation.log"; then exit 1; fi

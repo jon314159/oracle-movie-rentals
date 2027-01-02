@@ -25,9 +25,11 @@ The [recorded Oracle run](Movie_Rental_Improvements_Validation_Output.txt) passe
 
 Suppose a clerk records a rental for October 13 to 14 while copy 94 is still out from October 12. Only one rental has a blank return date, so both rules pass. The dates still put the same copy in two places at once.
 
-The [read-only audit](Movie_Rental_Overlap_Audit.sql) compares each rental with later checkouts for the same copy. It flags overlaps even between two completed rentals and allows a return at the exact time of the next checkout. The [six SQLite tests](https://github.com/jon314159/JonathanCapalbo.me/blob/main/tests/test_rental_overlap.py) cover the audit separately from the Oracle checks.
+The [read-only audit](Movie_Rental_Overlap_Audit.sql) compares each rental with later checkouts for the same copy. It flags overlaps even between two completed rentals and allows a return at the exact time of the next checkout.
 
 ## Run the checks
+
+Run `python -m unittest -v test_rental_overlap` from this folder for the [six overlap tests](test_rental_overlap.py). They run the query against an in-memory SQLite database using Python’s standard library. They cover open rentals, nested dates and exact handoffs. The Oracle scripts below check the schema and its constraints.
 
 Use SQL*Plus in a fresh, disposable Oracle schema with room for the sample data and permission to create tables, indexes, views, synonyms and sequences. The original script commits its sample rows. The validation scripts roll back their row changes, but sequences advance and schema changes persist.
 
